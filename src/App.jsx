@@ -1,10 +1,25 @@
-import "./App.css";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import AdmissionHomePage from "./pages/AdmissionHomePage";
+import AdmissionApplyPage from "./pages/AdmissionApplyPage";
+import AdmissionStatusPage from "./pages/AdmissionStatusPage";
 
 function App() {
   return (
-    <>
-      <h2 className="bg-green-700 text-xl">Hello world</h2>
-    </>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<AdmissionHomePage />} />
+          <Route path="/admission/apply" element={<AdmissionApplyPage />} />
+          <Route path="/admission/status" element={<AdmissionStatusPage />} />
+          <Route
+            path="/admission/status/:id"
+            element={<AdmissionStatusPage />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 
