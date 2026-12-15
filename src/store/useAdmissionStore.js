@@ -1,12 +1,10 @@
 import { create } from "zustand";
-import {
-  applyForAdmission,
-  getAdmissionStatus,
-} from "../services/admissionService";
-import { getApiErrorMessage } from "../services/api";
+import toast from "react-hot-toast";
+import { apiClient } from "../utils/api";
 
+const ADMISSION_PREFIX =
+  import.meta.env.VITE_ADMISSION_API_PREFIX || "/admission";
 const RECENT_APPLICATIONS_KEY = "lms_recent_admissions";
-
 function loadRecentApplications() {
   try {
     const raw = localStorage.getItem(RECENT_APPLICATIONS_KEY);
@@ -24,6 +22,15 @@ function saveRecentApplications(items) {
   } catch {
     // Ignore storage quota / privacy mode errors
   }
+}
+
+function getErrorMessage(error, fallback) {
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.error ||
+    error?.message ||
+    fallback
+  );
 }
 
 export const useAdmissionStore = create((set, get) => ({
@@ -49,10 +56,17 @@ export const useAdmissionStore = create((set, get) => ({
   submitApplication: async (formData) => {
     set({ submitting: true, submitError: null });
     try {
-      const res = await applyForAdmission(formData);
+      const response = await apiClient.post(
+        `${ADMISSION_PREFIX}/admission-apply`,
+        formData,
+      );
+      console.log(response, "line 54");
+      const res = response.data;
+      console.log(response.data, "line 56");
       const data = res?.data || {};
+      console.log(data, "line 58");
       const admission = data.admission || null;
-
+      console.log(admission, "line 60");
       if (admission?._id) {
         const entry = {
           id: admission._id,
@@ -76,13 +90,16 @@ export const useAdmissionStore = create((set, get) => ({
       };
 
       set({ submitting: false, submittedResult: result });
+      toast.success(result.message, { id: "admission-submit" });
       return result;
     } catch (error) {
-      const message = getApiErrorMessage(
+      console.error("submitApplication error:", error.response?.data || error);
+      const message = getErrorMessage(
         error,
-        "Failed to submit admission application."
+        "Failed to submit admission application.",
       );
       set({ submitting: false, submitError: message });
+      toast.error(message, { id: "admission-submit" });
       throw new Error(message, { cause: error });
     }
   },
@@ -91,7 +108,10 @@ export const useAdmissionStore = create((set, get) => ({
     const trimmedId = applicationId.trim();
     set({ checkingStatus: true, statusError: null, statusResult: null });
     try {
-      const res = await getAdmissionStatus(trimmedId);
+      const response = await apiClient.get(
+        `${ADMISSION_PREFIX}/my-application/${encodeURIComponent(trimmedId)}`,
+      );
+      const res = response.data;
       const eligibilityStatus = res?.data?.eligibilityStatus;
       const result = {
         id: trimmedId,
@@ -102,7 +122,7 @@ export const useAdmissionStore = create((set, get) => ({
 
       // Update status in recentApplications if present
       const updated = get().recentApplications.map((item) =>
-        item.id === trimmedId ? { ...item, eligibilityStatus } : item
+        item.id === trimmedId ? { ...item, eligibilityStatus } : item,
       );
       saveRecentApplications(updated);
 
@@ -111,13 +131,19 @@ export const useAdmissionStore = create((set, get) => ({
         statusResult: result,
         recentApplications: updated,
       });
+      toast.success(result.message, { id: "admission-status" });
       return result;
     } catch (error) {
-      const message = getApiErrorMessage(
+      console.error(
+        "fetchApplicationStatus error:",
+        error.response?.data || error,
+      );
+      const message = getErrorMessage(
         error,
-        "Could not retrieve application status."
+        "Could not retrieve application status.",
       );
       set({ checkingStatus: false, statusError: message });
+      toast.error(message, { id: "admission-status" });
       throw new Error(message, { cause: error });
     }
   },
