@@ -50,46 +50,6 @@ export default function AdmissionApplyPage() {
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
-  const marksSummary = useMemo(() => {
-    const mObt = Number(form.matricObtainedMarks);
-    const mTot = Number(form.matricTotalMarks);
-    const fObt = Number(form.fscObtainedMarks);
-    const fTot = Number(form.fscTotalMarks);
-
-    const matricPct =
-      form.matricObtainedMarks !== "" &&
-      form.matricTotalMarks !== "" &&
-      !Number.isNaN(mObt) &&
-      !Number.isNaN(mTot) &&
-      mTot > 0 &&
-      mObt >= 0 &&
-      mObt <= mTot
-        ? (mObt / mTot) * 100
-        : null;
-
-    const fscPct =
-      form.fscObtainedMarks !== "" &&
-      form.fscTotalMarks !== "" &&
-      !Number.isNaN(fObt) &&
-      !Number.isNaN(fTot) &&
-      fTot > 0 &&
-      fObt >= 0 &&
-      fObt <= fTot
-        ? (fObt / fTot) * 100
-        : null;
-
-    return {
-      matricPct,
-      fscPct,
-      isEligible: fscPct !== null ? fscPct > 60 : null,
-    };
-  }, [
-    form.matricObtainedMarks,
-    form.matricTotalMarks,
-    form.fscObtainedMarks,
-    form.fscTotalMarks,
-  ]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -457,23 +417,9 @@ export default function AdmissionApplyPage() {
 
         {/* Academic Details */}
         <section className="space-y-4 border-t border-slate-100 pt-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-900">
-              3. Academic Record &amp; Program
-            </h2>
-            {marksSummary.fscPct !== null && (
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  marksSummary.isEligible
-                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
-                    : "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20"
-                }`}
-              >
-                FSC: {marksSummary.fscPct.toFixed(2)}% &bull;{" "}
-                {marksSummary.isEligible ? "Eligible" : "Not Eligible (≤ 60%)"}
-              </span>
-            )}
-          </div>
+          <h2 className="text-base font-semibold text-slate-900">
+            3. Academic Record &amp; Program
+          </h2>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
